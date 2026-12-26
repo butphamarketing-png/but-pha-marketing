@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   createEmptyCustomer,
   daysUntilExpiry,
-  getPackageContractTotal,
+  resolveAmountUnpaid,
   syncCustomerContract,
   type CustomerRecord,
 } from "@/lib/customer-records";
@@ -123,9 +123,14 @@ export function useCustomers(enabled: boolean) {
           patch.platform !== undefined ||
           patch.service !== undefined
         ) {
-          const total = getPackageContractTotal(next.platform, next.service, next.subscriptionPackage);
           if (patch.amountUnpaid === undefined && patch.amountPaid === undefined) {
-            next.amountUnpaid = Math.max(0, total - next.amountPaid);
+            const unpaid = resolveAmountUnpaid(
+              next.platform,
+              next.service,
+              next.subscriptionPackage,
+              next.amountPaid,
+            );
+            if (unpaid !== null) next.amountUnpaid = unpaid;
           }
         }
         return applyCustomerTypeRules(next);
