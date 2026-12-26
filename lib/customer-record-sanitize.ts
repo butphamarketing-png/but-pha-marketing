@@ -25,7 +25,7 @@ export function applyCustomerTypeRules(record: CustomerRecord): CustomerRecord {
     return {
       ...record,
       customerType: "individual",
-      establishmentName: "",
+      establishmentName: record.establishmentName?.trim() || "",
       taxId: "",
       invoiceAddress: "",
       needsVatInvoice: false,

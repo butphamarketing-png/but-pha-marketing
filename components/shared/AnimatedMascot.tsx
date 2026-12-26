@@ -72,6 +72,7 @@ export function AnimatedMascot() {
     return (
       pathname.startsWith("/adminbp") ||
       pathname.startsWith("/cms") ||
+      pathname.startsWith("/quanlykhachhang") ||
       pathname === "/admin"
     );
   }, [pathname]);

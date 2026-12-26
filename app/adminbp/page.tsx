@@ -1087,11 +1087,11 @@ export default function AdminPage() {
                 </button>
               </div>
               <a
-                href="/cms/khach-hang"
+                href="/quanlykhachhang"
                 className="flex items-center justify-between rounded-2xl border border-violet-500/30 bg-violet-500/10 px-5 py-4 text-white transition hover:bg-violet-500/20"
               >
                 <div>
-                  <p className="text-sm font-bold">Quản lý khách hàng (CMS)</p>
+                  <p className="text-sm font-bold">Quản lý khách hàng</p>
                   <p className="text-xs text-violet-200/80">KH, MSHĐ, gia hạn, đồng bộ tài chính ERP</p>
                 </div>
                 <ArrowRight size={18} className="text-violet-300" />

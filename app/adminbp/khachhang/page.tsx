@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function AdminKhachHangRedirectPage() {
-  redirect("/cms/khach-hang");
+  redirect("/quanlykhachhang");
 }
