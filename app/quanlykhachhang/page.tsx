@@ -1,5 +1,5 @@
-import { CustomerApp } from "@/components/quanlykhachhang/CustomerApp";
+import { CustomerManagement } from "@/components/quanlykhachhang/CustomerManagement";
 
 export default function QuanLyKhachHangPage() {
-  return <CustomerApp />;
+  return <CustomerManagement />;
 }

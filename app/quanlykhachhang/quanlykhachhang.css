@@ -1330,4 +1330,154 @@ textarea.input {
 .qkh-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;}
 .qkh-top h1{font-size:20px;font-weight:800;}
 .qkh-top p{color:#64748b;font-size:12px;margin-top:2px;}
-.kh-table{width:max(2200px,100%);}
+.qkh-top .btn-ghost{white-space:nowrap;flex-shrink:0;}
+
+.kh-table.kh-table-list {
+  width: 100%;
+  min-width: 0;
+}
+
+.kh-table-list th,
+.kh-table-list td {
+  padding: 12px 14px;
+  font-size: 14px;
+}
+
+.kh-table-list .col-stt {
+  width: 52px;
+  min-width: 52px;
+  max-width: 52px;
+  cursor: pointer;
+}
+
+.kh-list-row {
+  cursor: pointer;
+}
+
+.kh-list-row:focus-visible td {
+  background: #eef2ff;
+  outline: none;
+}
+
+.kh-list-name {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.kh-list-date {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #334155;
+}
+
+.kh-list-date.tone-warning {
+  color: #b45309;
+  font-weight: 700;
+}
+
+.kh-list-date.tone-danger {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.kh-detail-page {
+  display: grid;
+  gap: 12px;
+  max-width: 860px;
+}
+
+.kh-detail-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.kh-detail-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.kh-detail-head {
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.kh-detail-head h2 {
+  font-size: 20px;
+}
+
+.kh-detail-body {
+  padding: 18px 20px 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 16px;
+}
+
+.kh-detail-span,
+.kh-detail-body .tax-box {
+  grid-column: 1 / -1;
+}
+
+.kh-detail-foot {
+  padding: 16px 20px 18px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+  background: #fafbfc;
+}
+
+.kh-detail-foot .btn-sky {
+  width: 100%;
+}
+
+@media (max-width: 720px) {
+  .kh-detail-body {
+    grid-template-columns: 1fr;
+  }
+
+  .kh-table.kh-table-list,
+  .kh-table-list tbody,
+  .kh-table-list tr,
+  .kh-table-list td {
+    display: block;
+    width: 100%;
+  }
+
+  .kh-table-list thead,
+  .kh-table-list .col-stt {
+    display: none;
+  }
+
+  .kh-table-list tr.kh-list-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 12px;
+    padding: 12px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .kh-table-list td {
+    border: 0;
+    padding: 0;
+    background: transparent !important;
+  }
+
+  .kh-list-name {
+    grid-column: 1 / -1;
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+
+  .kh-list-date::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+    margin-bottom: 2px;
+  }
+}

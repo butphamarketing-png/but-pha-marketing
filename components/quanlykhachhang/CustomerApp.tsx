@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CustomerManagement } from "./CustomerManagement";
+import { useEffect, useState, type ReactNode } from "react";
+import { CustomersProvider } from "./useCustomers";
 
-export function CustomerApp() {
+export function CustomerApp({ children }: { children: ReactNode }) {
   const [checking, setChecking] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [email, setEmail] = useState("butphamarketing@gmail.com");
@@ -89,17 +89,19 @@ export function CustomerApp() {
   }
 
   return (
-    <div className="qkh-root">
-      <div className="qkh-top">
-        <div>
-          <h1>Quản lý khách hàng</h1>
-          <p>Toàn bộ thông tin khách hàng của Bứt Phá Marketing</p>
+    <CustomersProvider enabled={authenticated}>
+      <div className="qkh-root">
+        <div className="qkh-top">
+          <div>
+            <h1>Quản lý khách hàng</h1>
+            <p>Bấm vào tên khách để xem và sửa đủ thông tin</p>
+          </div>
+          <button type="button" className="btn btn-ghost" onClick={() => void logout()}>
+            Đăng xuất
+          </button>
         </div>
-        <button type="button" className="btn btn-ghost" onClick={() => void logout()}>
-          Đăng xuất
-        </button>
+        {children}
       </div>
-      <CustomerManagement />
-    </div>
+    </CustomersProvider>
   );
 }

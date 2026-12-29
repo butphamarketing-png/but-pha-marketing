@@ -1,6 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  createElement,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   createEmptyCustomer,
   daysUntilExpiry,
@@ -13,7 +23,22 @@ import { mergeSampleCustomers } from "@/lib/sample-customers";
 
 export type SaveStatus = "saved" | "dirty" | "saving" | "error";
 
-export function useCustomers(enabled: boolean) {
+type CustomersStore = ReturnType<typeof useCustomersState>;
+
+const CustomersContext = createContext<CustomersStore | null>(null);
+
+export function CustomersProvider({
+  enabled,
+  children,
+}: {
+  enabled: boolean;
+  children: ReactNode;
+}) {
+  const value = useCustomersState(enabled);
+  return createElement(CustomersContext.Provider, { value }, children);
+}
+
+function useCustomersState(enabled: boolean) {
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
   const [loadError, setLoadError] = useState("");
@@ -96,9 +121,12 @@ export function useCustomers(enabled: boolean) {
 
   const addCustomer = useCallback(() => {
     const row = createEmptyCustomer(customersRef.current.length);
-    setCustomers((prev) => [...prev, row]);
+    const next = [...customersRef.current, row];
+    customersRef.current = next;
+    setCustomers(next);
+    void persist(next);
     return row;
-  }, []);
+  }, [persist]);
 
   const updateCustomer = useCallback((id: string, patch: Partial<CustomerRecord>) => {
     setCustomers((prev) =>
@@ -139,24 +167,29 @@ export function useCustomers(enabled: boolean) {
   }, []);
 
   const deleteCustomer = useCallback((id: string) => {
-    setCustomers((prev) => prev.filter((row) => row.id !== id));
-  }, []);
+    const next = customersRef.current.filter((row) => row.id !== id);
+    customersRef.current = next;
+    setCustomers(next);
+    void persist(next);
+  }, [persist]);
 
   const duplicateCustomer = useCallback((id: string) => {
-    setCustomers((prev) => {
-      const source = prev.find((row) => row.id === id);
-      if (!source) return prev;
-      const now = new Date().toISOString();
-      const copy: CustomerRecord = {
-        ...source,
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
-        fullName: source.fullName ? `${source.fullName} (copy)` : source.fullName,
-        createdAt: now,
-        updatedAt: now,
-      };
-      return [copy, ...prev];
-    });
-  }, []);
+    const source = customersRef.current.find((row) => row.id === id);
+    if (!source) return null;
+    const now = new Date().toISOString();
+    const copy: CustomerRecord = {
+      ...source,
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+      fullName: source.fullName ? `${source.fullName} (copy)` : source.fullName,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const next = [copy, ...customersRef.current];
+    customersRef.current = next;
+    setCustomers(next);
+    void persist(next);
+    return copy;
+  }, [persist]);
 
   const dueReminders = useMemo(() => {
     return customers.filter((row) => {
@@ -178,4 +211,12 @@ export function useCustomers(enabled: boolean) {
     duplicateCustomer,
     dueReminders,
   };
+}
+
+export function useCustomers(_enabled = true) {
+  const store = useContext(CustomersContext);
+  if (!store) {
+    throw new Error("useCustomers must be used within CustomersProvider");
+  }
+  return store;
 }

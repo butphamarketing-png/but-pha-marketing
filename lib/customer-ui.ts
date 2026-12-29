@@ -28,6 +28,17 @@ export function getCustomerDisplayName(
   return row.fullName.trim() || row.establishmentName.trim() || "—";
 }
 
+export function getCustomerListName(row: Pick<CustomerRecord, "fullName" | "establishmentName">) {
+  return row.fullName.trim() || row.establishmentName.trim() || "Khách chưa đặt tên";
+}
+
+export function formatCustomerDate(value: string | null | undefined) {
+  if (!value) return "—";
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return value;
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
 export function expiryTone(
   expiresAt: string | null,
   status: CustomerRecord["customerStatus"],

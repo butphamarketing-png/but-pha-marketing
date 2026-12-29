@@ -1,19 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { CustomerRecord } from "@/lib/customer-records";
+import { daysUntilExpiry } from "@/lib/customer-records";
 import {
-  CUSTOMER_PLATFORMS,
-  daysUntilExpiry,
-  formatPackageDisplay,
-  formatVnd,
-  getPackagesForService,
-  getServicesForPlatform,
-} from "@/lib/customer-records";
-import { CUSTOMER_STATUS_OPTIONS, customerSearchText, expiryTone } from "@/lib/customer-ui";
+  customerSearchText,
+  expiryTone,
+  formatCustomerDate,
+  getCustomerListName,
+} from "@/lib/customer-ui";
 import { useCustomers } from "./useCustomers";
-import { CustomerDetailDialog } from "./CustomerDetailDialog";
-import { MoneyInput } from "./MoneyInput";
 
 type LifecycleFilter = "all" | "unverified" | "active" | "expired";
 
@@ -24,10 +21,6 @@ const FILTERS: { key: LifecycleFilter; label: string; hint: string }[] = [
   { key: "expired", label: "Đã hết hạn", hint: "Quá hạn hoặc đã ngừng" },
 ];
 
-function stopRowClick(e: MouseEvent) {
-  e.stopPropagation();
-}
-
 function lifecycleOf(row: CustomerRecord): Exclude<LifecycleFilter, "all"> {
   if (!row.fullName.trim() && !row.phone.trim()) return "unverified";
   const days = daysUntilExpiry(row.expiresAt);
@@ -36,37 +29,24 @@ function lifecycleOf(row: CustomerRecord): Exclude<LifecycleFilter, "all"> {
   return "active";
 }
 
+function customerHref(id: string) {
+  return `/quanlykhachhang/${encodeURIComponent(id)}`;
+}
+
 export function CustomerManagement() {
-  const {
-    customers,
-    saveStatus,
-    loadError,
-    ready,
-    saveNow,
-    addCustomer,
-    updateCustomer,
-    deleteCustomer,
-    duplicateCustomer,
-    dueReminders,
-  } = useCustomers(true);
+  const router = useRouter();
+  const { customers, saveStatus, loadError, ready, saveNow, addCustomer, dueReminders } =
+    useCustomers();
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<LifecycleFilter>("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [dialogId, setDialogId] = useState<string | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const highlight = params.get("highlight");
-    if (!highlight || customers.length === 0) return;
-    setSelectedId(highlight);
-    requestAnimationFrame(() => {
-      document.getElementById(`customer-row-${highlight}`)?.scrollIntoView({
-        block: "center",
-        behavior: "smooth",
-      });
-    });
-  }, [customers.length]);
+    if (!highlight) return;
+    router.replace(customerHref(highlight));
+  }, [router]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -77,10 +57,6 @@ export function CustomerManagement() {
         tag === "SELECT" ||
         (e.target as HTMLElement)?.isContentEditable;
 
-      if (e.key === "Escape" && dialogId) {
-        setDialogId(null);
-        return;
-      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
         saveNow();
@@ -89,13 +65,12 @@ export function CustomerManagement() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n" && !typing) {
         e.preventDefault();
         const row = addCustomer();
-        setSelectedId(row.id);
-        setDialogId(row.id);
+        router.push(customerHref(row.id));
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [addCustomer, dialogId, saveNow]);
+  }, [addCustomer, router, saveNow]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -113,7 +88,6 @@ export function CustomerManagement() {
     });
   }, [customers, search, filter]);
 
-  const selected = customers.find((c) => c.id === dialogId) ?? null;
   const hasActiveFilters = filter !== "all" || search.trim().length > 0;
   const saveLabel =
     saveStatus === "saving"
@@ -125,14 +99,12 @@ export function CustomerManagement() {
           : "Đã lưu";
 
   const openDetail = (id: string) => {
-    setSelectedId(id);
-    setDialogId(id);
+    router.push(customerHref(id));
   };
 
   const handleAdd = () => {
     const row = addCustomer();
-    setSelectedId(row.id);
-    setDialogId(row.id);
+    router.push(customerHref(row.id));
   };
 
   const clearFilters = () => {
@@ -203,39 +175,26 @@ export function CustomerManagement() {
           >
             {saveLabel}
           </span>
+          <button type="button" className="btn btn-violet" onClick={handleAdd}>
+            + Thêm khách
+          </button>
         </div>
       </div>
 
       <div className="table-wrap">
-        <table className="kh-table">
+        <table className="kh-table kh-table-list">
           <thead>
             <tr>
-              <th className="col-sticky col-stt">#</th>
-              <th className="col-sticky col-name">Họ và tên KH</th>
-              <th className="col-wide">Tên HKD / Công ty</th>
-              <th>Ngành nghề</th>
-              <th className="col-phone">Số liên hệ</th>
-              <th>Nền tảng</th>
-              <th>Dịch vụ</th>
-              <th className="col-pkg">Gói đăng ký</th>
-              <th>Ngày ĐK</th>
-              <th className="col-expiry">Ngày hết hạn</th>
-              <th className="col-wide">Link nền tảng</th>
-              <th className="col-money">Đã TT</th>
-              <th>Trạng thái</th>
-              <th className="col-check" title="Nhắc gia hạn Zalo">
-                Nhắc ZH
-              </th>
-              <th>Mã HĐ</th>
-              <th>Mã số thuế</th>
-              <th className="col-wide">Gmail</th>
-              <th className="col-money">Chưa TT</th>
+              <th className="col-stt">#</th>
+              <th>Tên khách hàng</th>
+              <th>Ngày đăng ký</th>
+              <th>Ngày gia hạn</th>
             </tr>
           </thead>
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={18} className="empty">
+                <td colSpan={4} className="empty">
                   {customers.length === 0 ? (
                     "Chưa có khách hàng."
                   ) : (
@@ -253,267 +212,49 @@ export function CustomerManagement() {
                 const days = daysUntilExpiry(row.expiresAt);
                 const tone = expiryTone(row.expiresAt, row.customerStatus);
                 const urgent = days !== null && days <= 3 && days >= 0;
-                const services = getServicesForPlatform(row.platform);
-                const packages = getPackagesForService(row.platform, row.service);
+                const name = getCustomerListName(row);
 
                 return (
                   <tr
                     key={row.id}
                     id={`customer-row-${row.id}`}
-                    className={`${selectedId === row.id ? "selected" : ""} ${
-                      urgent && row.renewalReminderEnabled ? "urgent" : ""
-                    }`}
-                    onClick={() => setSelectedId(row.id)}
-                    onDoubleClick={() => openDetail(row.id)}
-                  >
-                    <td
-                      className="col-sticky col-stt"
-                      title="Mở chi tiết"
-                      onClick={(e) => {
-                        e.stopPropagation();
+                    className={`kh-list-row ${urgent && row.renewalReminderEnabled ? "urgent" : ""}`}
+                    tabIndex={0}
+                    role="link"
+                    aria-label={`Mở thông tin ${name}`}
+                    onClick={() => openDetail(row.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
                         openDetail(row.id);
-                      }}
+                      }
+                    }}
+                  >
+                    <td className="col-stt">{index + 1}</td>
+                    <td className="kh-list-name">{name}</td>
+                    <td className="kh-list-date" data-label="Ngày đăng ký">
+                      {formatCustomerDate(row.registeredAt)}
+                    </td>
+                    <td
+                      className={`kh-list-date tone-${tone}`}
+                      data-label="Ngày gia hạn"
+                      title={
+                        days === null
+                          ? "Không có ngày gia hạn"
+                          : days < 0
+                            ? `Quá ${Math.abs(days)} ngày`
+                            : `Còn ${days} ngày`
+                      }
                     >
-                      {index + 1}
-                    </td>
-                    <td className="col-sticky col-name" onClick={stopRowClick}>
-                      <input
-                        className="cell"
-                        value={row.fullName}
-                        placeholder="Họ và tên"
-                        onChange={(e) => updateCustomer(row.id, { fullName: e.target.value })}
-                        aria-label="Họ và tên khách hàng"
-                      />
-                    </td>
-                    <td className="col-wide" onClick={stopRowClick}>
-                      <input
-                        className="cell"
-                        value={row.establishmentName}
-                        placeholder="Tên cơ sở / công ty"
-                        onChange={(e) => updateCustomer(row.id, { establishmentName: e.target.value })}
-                      />
-                    </td>
-                    <td onClick={stopRowClick}>
-                      <input
-                        className="cell"
-                        value={row.industry}
-                        placeholder="Ngành"
-                        onChange={(e) => updateCustomer(row.id, { industry: e.target.value })}
-                      />
-                    </td>
-                    <td className="col-phone" onClick={stopRowClick}>
-                      <input
-                        className="cell"
-                        value={row.phone}
-                        placeholder="09…"
-                        onChange={(e) => updateCustomer(row.id, { phone: e.target.value })}
-                      />
-                    </td>
-                    <td onClick={stopRowClick}>
-                      <select
-                        className="cell"
-                        value={row.platform}
-                        aria-label="Nền tảng"
-                        onChange={(e) => {
-                          const platform = e.target.value as CustomerRecord["platform"];
-                          const service = getServicesForPlatform(platform)[0]?.key || "";
-                          const subscriptionPackage = getPackagesForService(platform, service)[0]?.key || "";
-                          updateCustomer(row.id, { platform, service, subscriptionPackage });
-                        }}
-                      >
-                        {CUSTOMER_PLATFORMS.map((p) => (
-                          <option key={p.key} value={p.key}>
-                            {p.label}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td onClick={stopRowClick}>
-                      <select
-                        className="cell"
-                        value={row.service}
-                        aria-label="Dịch vụ"
-                        onChange={(e) => {
-                          const service = e.target.value;
-                          const subscriptionPackage = getPackagesForService(row.platform, service)[0]?.key || "";
-                          updateCustomer(row.id, { service, subscriptionPackage });
-                        }}
-                      >
-                        {services.map((s) => (
-                          <option key={s.key} value={s.key}>
-                            {s.label}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="col-pkg" onClick={stopRowClick}>
-                      <select
-                        className="cell"
-                        value={row.subscriptionPackage}
-                        aria-label="Gói đăng ký"
-                        onChange={(e) => updateCustomer(row.id, { subscriptionPackage: e.target.value })}
-                        title={formatPackageDisplay(row.platform, row.service, row.subscriptionPackage)}
-                      >
-                        {packages.map((p) => (
-                          <option key={p.key} value={p.key}>
-                            {p.label}
-                          </option>
-                        ))}
-                        {row.subscriptionPackage &&
-                          !packages.some((p) => p.key === row.subscriptionPackage) && (
-                            <option value={row.subscriptionPackage}>{row.subscriptionPackage}</option>
-                          )}
-                      </select>
-                    </td>
-                    <td onClick={stopRowClick}>
-                      <input
-                        type="date"
-                        className="cell"
-                        value={row.registeredAt || ""}
-                        aria-label="Ngày đăng ký"
-                        onChange={(e) => updateCustomer(row.id, { registeredAt: e.target.value || null })}
-                      />
-                    </td>
-                    <td className="col-expiry" onClick={stopRowClick}>
-                      <input
-                        type="date"
-                        className={`cell tone-${tone}`}
-                        value={row.expiresAt || ""}
-                        aria-label="Ngày hết hạn"
-                        onChange={(e) => updateCustomer(row.id, { expiresAt: e.target.value || null })}
-                        title={
-                          days === null
-                            ? "Không hết hạn"
-                            : days < 0
-                              ? `Quá ${Math.abs(days)} ngày`
-                              : `Còn ${days} ngày`
-                        }
-                      />
-                    </td>
-                    <td className="col-wide" onClick={stopRowClick}>
-                      <input
-                        className="cell"
-                        value={row.platformLink}
-                        placeholder="https://"
-                        onChange={(e) => updateCustomer(row.id, { platformLink: e.target.value })}
-                      />
-                    </td>
-                    <td className="col-money" onClick={stopRowClick}>
-                      <MoneyInput
-                        className="cell"
-                        value={row.amountPaid}
-                        aria-label="Số tiền đã thanh toán"
-                        title={formatVnd(row.amountPaid)}
-                        onChange={(amount) => updateCustomer(row.id, { amountPaid: amount })}
-                      />
-                    </td>
-                    <td onClick={stopRowClick}>
-                      <select
-                        className="cell"
-                        value={row.customerStatus}
-                        aria-label="Trạng thái khách hàng"
-                        onChange={(e) =>
-                          updateCustomer(row.id, {
-                            customerStatus: e.target.value as CustomerRecord["customerStatus"],
-                          })
-                        }
-                      >
-                        {CUSTOMER_STATUS_OPTIONS.map((o) => (
-                          <option key={o.value} value={o.value}>
-                            {o.label}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td onClick={stopRowClick} className="center col-check">
-                      <input
-                        type="checkbox"
-                        checked={row.renewalReminderEnabled}
-                        title="Nhắc gia hạn qua Zalo"
-                        aria-label="Bật nhắc gia hạn Zalo"
-                        onChange={(e) =>
-                          updateCustomer(row.id, {
-                            renewalReminderEnabled: e.target.checked,
-                          })
-                        }
-                      />
-                    </td>
-                    <td onClick={stopRowClick}>
-                      <input
-                        className="cell"
-                        value={row.contractCode}
-                        aria-label="Mã hợp đồng"
-                        onChange={(e) =>
-                          updateCustomer(row.id, { contractCode: e.target.value, contractBase: e.target.value })
-                        }
-                      />
-                    </td>
-                    <td onClick={stopRowClick}>
-                      <input
-                        className="cell"
-                        value={row.taxId}
-                        placeholder="MST"
-                        onChange={(e) =>
-                          updateCustomer(row.id, {
-                            taxId: e.target.value,
-                            customerType: e.target.value.trim() ? "company" : row.customerType,
-                          })
-                        }
-                      />
-                    </td>
-                    <td className="col-wide" onClick={stopRowClick}>
-                      <input
-                        className="cell"
-                        value={row.email}
-                        placeholder="email"
-                        onChange={(e) => updateCustomer(row.id, { email: e.target.value })}
-                      />
-                    </td>
-                    <td className="col-money" onClick={stopRowClick}>
-                      <MoneyInput
-                        className="cell"
-                        value={row.amountUnpaid}
-                        aria-label="Số tiền chưa thanh toán"
-                        title={formatVnd(row.amountUnpaid)}
-                        onChange={(amount) => updateCustomer(row.id, { amountUnpaid: amount })}
-                      />
+                      {formatCustomerDate(row.expiresAt)}
                     </td>
                   </tr>
                 );
               })
             )}
           </tbody>
-          <tfoot>
-            <tr className="add-row">
-              <td className="col-sticky col-stt">+</td>
-              <td className="col-sticky col-name" colSpan={2}>
-                <button type="button" className="add-row-btn" onClick={handleAdd}>
-                  + Thêm khách
-                </button>
-              </td>
-              <td colSpan={15} />
-            </tr>
-          </tfoot>
         </table>
       </div>
-
-      <CustomerDetailDialog
-        open={Boolean(dialogId)}
-        customer={selected}
-        onClose={() => setDialogId(null)}
-        onUpdate={(patch) => {
-          if (dialogId) updateCustomer(dialogId, patch);
-        }}
-        onDuplicate={() => {
-          if (dialogId) duplicateCustomer(dialogId);
-        }}
-        onDelete={() => {
-          if (dialogId) {
-            deleteCustomer(dialogId);
-            setSelectedId(null);
-          }
-        }}
-      />
     </div>
   );
 }

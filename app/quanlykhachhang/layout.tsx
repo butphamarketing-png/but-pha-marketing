@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CustomerApp } from "@/components/quanlykhachhang/CustomerApp";
 import "./quanlykhachhang.css";
 
 export const metadata: Metadata = {
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function QuanLyKhachHangLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <CustomerApp>{children}</CustomerApp>;
 }
